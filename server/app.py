@@ -127,7 +127,7 @@ def find_route(method, path):
         match = re.fullmatch(pattern, path)
         if match and route_method == method:
             return handler, match.groups()
-    raise ApiError(404, 'Метод или ресурс не найден.')
+    raise ApiError(404, 'Method or resource not found.')
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -161,21 +161,21 @@ class Handler(BaseHTTPRequestHandler):
         host_no_port = host.split(':')[0] if host else ''
         origin_ok = origin in ALLOWED_ORIGINS or (bool(host) and (origin == f'https://{host}' or origin == f'https://{host_no_port}'))
         if not origin_ok or self.headers.get('X-NullCity') != '1':
-            raise ApiError(403, 'Запрос должен исходить из приложения.')
+            raise ApiError(403, 'Non-application query.')
         if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
-            raise ApiError(415, 'Нужен JSON.')
+            raise ApiError(415, 'You need JSON.')
         try:
             size = int(self.headers.get('Content-Length', '0'))
         except ValueError:
-            raise ApiError(400, 'Неверная длина запроса.')
+            raise ApiError(400, 'Loooooooooooong query length.')
         if not 0 < size <= 200000:
-            raise ApiError(413, 'Размер запроса превышен.')
+            raise ApiError(413, 'Hit the query limit size.')
         try:
             data = json.loads(self.rfile.read(size), parse_constant=_reject_constant)
         except (ValueError, UnicodeError, RecursionError):
-            raise ApiError(400, 'Неверный JSON.')
+            raise ApiError(400, 'Wrong JSON.')
         if not isinstance(data, dict):
-            raise ApiError(400, 'Нужен объект JSON.')
+            raise ApiError(400, 'Need a JSON object.')
         return data
 
     def user(self, c):
@@ -184,12 +184,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             cookie.load(self.headers.get('Cookie', ''))
         except Exception:
-            raise ApiError(401, 'Войди в аккаунт.')
+            raise ApiError(401, 'Enter the account.')
         token = cookie.get(auth.COOKIE)
         token = hashlib.sha256(token.value.encode()).hexdigest() if token else ''
         u = c.execute('SELECT u.* FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token=? AND s.expires>?', (token, now())).fetchone()
         if not u:
-            raise ApiError(401, 'Войди в аккаунт.')
+            raise ApiError(401, 'Enter the account.')
         c.execute('UPDATE users SET seen=? WHERE id=?', (now(), u['id']))
         self.session_token = token
         return u
@@ -215,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
             path = urlsplit(self.path).path
             if not path.startswith('/api/'):
                 if method != 'GET':
-                    raise ApiError(405, 'Метод не поддерживается.')
+                    raise ApiError(405, 'This method is not supported.')
                 return self.static(path)
             rate(('all', self.client_address[0]), 300, 60)
             data = self.body() if method != 'GET' else {}
@@ -242,12 +242,12 @@ class Handler(BaseHTTPRequestHandler):
         except ApiError as e:
             self.respond(e.status, {'error': e.message, **e.extra})
         except sqlite3.IntegrityError:
-            self.respond(409, {'error': 'Операция конфликтует с существующими данными.'})
+            self.respond(409, {'error': 'The operation conflicts with the existing data.'})
         except (BrokenPipeError, ConnectionResetError, TimeoutError, ssl.SSLEOFError, ssl.SSLZeroReturnError):
             pass
         except Exception as e:
             print('Request failed:', type(e).__name__, flush=True)
-            self.respond(500, {'error': 'Ошибка сервера. Попробуй позднее.'})
+            self.respond(500, {'error': 'Server error. Try again later'})
 
     # --- special responses ----------------------------------------------------------------------
 
@@ -288,7 +288,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             name = STATIC_PAGES.get(path)
         if not name or not (ROOT / name).is_file():
-            raise ApiError(404, 'Страница не найдена.')
+            raise ApiError(404, 'Page not found.')
         mime = MIME_TYPES.get(Path(name).suffix, 'text/html')
         if not mime.startswith('image/'):
             mime += '; charset=utf-8'
