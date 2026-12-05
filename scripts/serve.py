@@ -26,5 +26,5 @@ if settings.exists():
 from scripts.generate_cert import main as setup_cert
 setup_cert()
 
-print('Оставь этот терминал открытым. Остановка сервера: Ctrl+C.\n', flush=True)
+print('Leave this window open. To stop the server: Ctrl+C.\n', flush=True)
 runpy.run_path(str(ROOT / 'server/app.py'), run_name='__main__')
